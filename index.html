@@ -6,8 +6,8 @@
 <title>Sistema Caixa de Supermercado</title>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#071a12;color:#fff}
-header{background:linear-gradient(90deg,#0f5132,#198754,#ffc107);padding:18px;display:flex;align-items:center;gap:16px}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#070b1f;color:#fff}
+header{background:linear-gradient(90deg,#0b1026,#4c1d95,#198754);padding:18px;display:flex;align-items:center;gap:16px}
 header img{width:72px;height:72px;object-fit:cover;border-radius:16px;background:#fff}
 h1{margin:0;font-size:34px}h2{margin:8px 0}.sub{opacity:.92}
 nav{display:flex;gap:10px;flex-wrap:wrap;padding:14px;background:#0b2e1f}
@@ -135,6 +135,7 @@ function finalizar(){if(!carrinho.length)return alert('Passe pelo menos um produ
 function render(){$('nomeEmpresa').textContent=db.empresa.nome;$('infoEmpresa').textContent=db.empresa.info;if(db.empresa.imagem)$('logoEmpresa').src=db.empresa.imagem;$('empNome').value=db.empresa.nome;$('empInfo').value=db.empresa.info;$('empCidade').value=db.empresa.cidade||'';$('empPix').value=db.empresa.pix||'';
 $('listaProdutos').innerHTML=db.produtos.map(p=>`<div class="produto">${p.imagem?`<img src="${p.imagem}">`:'<img alt="Sem imagem">'}<h3>${p.nome}</h3><div class="preco">${dinheiro(p.preco)}</div><p>Código ${p.codigo}<br>Estoque ${p.estoque}<br>${p.categoria||''}</p><button class="verde" onclick="adicionar(db.produtos.find(x=>x.codigo==='${p.codigo}'));mostrar('caixa')">Passar no caixa</button></div>`).join('');
 $('vendas').innerHTML=db.vendas.map(v=>`<div class="item"><span>${v.data} • ${v.pagamento} • ${v.itens.reduce((s,i)=>s+i.qtd,0)} itens</span><b>${dinheiro(v.total)}</b></div>`).join('')||'<p>Nenhuma venda salva ainda.</p>';atualizar()}
+document.addEventListener('keydown',e=>{if(e.key==='F2'){e.preventDefault();mostrar('caixa');focoCodigo()}if(e.key==='F4'){e.preventDefault();$('pagamento').value='Dinheiro';atualizar()}if(e.key==='F5'){e.preventDefault();$('pagamento').value='Maquininha / Cartão';atualizar()}if(e.key==='F6'){e.preventDefault();$('pagamento').value='Pix';atualizar()}if(e.key==='Escape'&&confirm('Cancelar a venda atual?'))cancelarVenda()});
 render();
 </script>
 </body>
