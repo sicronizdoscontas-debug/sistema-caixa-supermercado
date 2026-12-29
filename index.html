@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema Caixa de Supermercado</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#071a12;color:#fff}
+header{background:linear-gradient(90deg,#0f5132,#198754,#ffc107);padding:18px;display:flex;align-items:center;gap:16px}
+header img{width:72px;height:72px;object-fit:cover;border-radius:16px;background:#fff}
+h1{margin:0;font-size:34px}h2{margin:8px 0}.sub{opacity:.92}
+nav{display:flex;gap:10px;flex-wrap:wrap;padding:14px;background:#0b2e1f}
+button{background:#ffc107;color:#111;border:0;border-radius:14px;padding:14px 20px;font-size:18px;font-weight:700;cursor:pointer}
+button.verde{background:#198754;color:#fff}button.vermelho{background:#dc3545;color:#fff}button.cinza{background:#334155;color:#fff}
+main{padding:18px}.tela{display:none}.tela.ativa{display:block}
+.card{background:#fff;color:#111;border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 8px 30px #0006}
+input,select{width:100%;padding:14px;margin:7px 0 14px;border:2px solid #cbd5e1;border-radius:12px;font-size:18px}
+label{font-weight:700}.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.produto{border:2px solid #e2e8f0;border-radius:16px;padding:14px}.produto img{width:100%;height:150px;object-fit:cover;border-radius:12px;background:#e2e8f0}
+.preco{font-size:30px;font-weight:900;color:#0f5132}.total{font-size:52px;font-weight:900;color:#ffc107}
+.caixa-grade{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}@media(max-width:900px){.caixa-grade{grid-template-columns:1fr}h1{font-size:26px}}
+.item{display:flex;justify-content:space-between;border-bottom:1px solid #e2e8f0;padding:10px 0;font-size:19px}
+#codigo{font-size:30px;text-align:center;border:4px solid #ffc107}.destaque{background:#fff3cd;border:3px solid #ffc107}
+#pixQr{text-align:center}#pixQr canvas{max-width:280px;width:100%;height:auto}
+.aviso{background:#fff3cd;color:#664d03;border-radius:14px;padding:14px;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+<img id="logoEmpresa" alt="Imagem da empresa">
+<div><h1 id="nomeEmpresa">Sistema Caixa de Supermercado</h1><div class="sub" id="infoEmpresa">Cadastre sua empresa, produtos e venda pelo leitor ou digitando.</div></div>
+</header>
+<nav>
+<button onclick="mostrar('login')">Login / Cadastro</button>
+<button onclick="mostrar('empresa')">Empresa</button>
+<button onclick="mostrar('produtos')">Sala de Produtos</button>
+<button class="verde" onclick="mostrar('caixa');focoCodigo()">Sala Principal do Caixa</button>
+<button onclick="mostrar('relatorio')">Relatório</button>
+</nav>
+<main>
+<section id="login" class="tela ativa"><div class="card">
+<h2>Login / Cadastro da empresa</h2>
+<label>Nome da empresa</label><input id="cadEmpresa" placeholder="Ex.: Mercado Boa Praça">
+<label>E-mail de acesso</label><input id="cadEmail" type="email" placeholder="empresa@email.com">
+<label>Senha</label><input id="cadSenha" type="password" placeholder="Crie uma senha">
+<label>Cidade</label><input id="cadCidade" placeholder="Conceição do Jacuípe">
+<label>Chave Pix da empresa</label><input id="cadPix" placeholder="Chave Pix para receber">
+<button class="verde" onclick="cadastrar()">Cadastrar e entrar</button>
+<button class="cinza" onclick="entrar()">Já tenho cadastro: entrar</button>
+<p class="aviso">Versão de apresentação: os dados ficam salvos neste navegador. Para várias empresas de verdade, o próximo passo é banco de dados online com login seguro.</p>
+</div></section>
+
+<section id="empresa" class="tela"><div class="card">
+<h2>Editar informações da empresa</h2>
+<label>Nome que aparece na tela</label><input id="empNome">
+<label>Informação da empresa</label><input id="empInfo">
+<label>Cidade</label><input id="empCidade">
+<label>Chave Pix</label><input id="empPix">
+<label>Imagem/logo da empresa</label><input id="empImagem" type="file" accept="image/*">
+<button class="verde" onclick="salvarEmpresa()">Salvar empresa</button>
+</div></section>
+
+<section id="produtos" class="tela"><div class="card">
+<h2>Sala de produtos — tudo salvo e interligado</h2>
+<div class="grade">
+<div><label>Código de barras</label><input id="pCodigo" placeholder="7891001"></div>
+<div><label>Nome do produto</label><input id="pNome" placeholder="Arroz 5kg"></div>
+<div><label>Preço</label><input id="pPreco" type="number" step="0.01" placeholder="24.90"></div>
+<div><label>Estoque</label><input id="pEstoque" type="number" placeholder="80"></div>
+<div><label>Categoria</label><input id="pCategoria" placeholder="Mercearia"></div>
+<div><label>Imagem do produto</label><input id="pImagem" type="file" accept="image/*"></div>
+</div>
+<button class="verde" onclick="salvarProduto()">Salvar produto</button>
+<div id="listaProdutos" class="grade"></div>
+</div></section>
+
+<section id="caixa" class="tela">
+<div class="caixa-grade">
+<div class="card">
+<h2>Sala principal do caixa</h2>
+<p><b>Passe o leitor</b> ou digite o código e aperte Enter.</p>
+<input id="codigo" placeholder="ESCANEIE OU DIGITE O CÓDIGO — ex.: 2*código" autocomplete="off">
+<label>Buscar pelo nome</label><input id="buscaNome" placeholder="Digite parte do nome e aperte Enter">
+<div id="produtoAtual" class="card destaque"></div>
+<h2>Itens da venda</h2><div id="itens"></div>
+<button class="vermelho" onclick="cancelarVenda()">Cancelar venda</button>
+</div>
+<div class="card">
+<h2>Calculadora inteligente</h2>
+<div>Total da venda</div><div class="total" id="total" style="color:#0f5132">R$ 0,00</div>
+<label>Desconto em reais</label><input id="desconto" type="number" step="0.01" value="0" oninput="atualizar()">
+<label>Dinheiro recebido do cliente (aceita conta: 50+20)</label><input id="recebido" placeholder="100 ou 50+20" oninput="atualizar()"><div><button onclick="nota(10)">R$10</button> <button onclick="nota(20)">R$20</button> <button onclick="nota(50)">R$50</button> <button onclick="nota(100)">R$100</button></div>
+<h2>Troco: <span id="troco">R$ 0,00</span></h2>
+<label>Forma de pagamento</label>
+<select id="pagamento" onchange="atualizar()"><option>Dinheiro</option><option>Maquininha / Cartão</option><option>Pix</option></select>
+<div id="pixBox" style="display:none"><h2>Pix — QR Code na tela</h2><div id="pixQr"></div><p id="pixTexto"></p><p class="aviso">Confira o pagamento no banco antes de liberar. QR na tela sozinho não confirma que o dinheiro caiu.</p></div>
+<button class="verde" style="width:100%" onclick="finalizar()">Finalizar venda</button>
+</div>
+</div>
+</section>
+
+<section id="relatorio" class="tela"><div class="card"><h2>Relatório de vendas salvas</h2><div id="vendas"></div></div></section>
+</main>
+<script>
+let db=JSON.parse(localStorage.getItem('caixaMercado')||'null')||{empresa:{nome:'Mercado de Exemplo',info:'Cadastre sua empresa e produtos.',cidade:'Conceicao do Jacuipe',pix:'',imagem:''},produtos:[
+{codigo:'7891001',nome:'Arroz 5kg',preco:24.90,estoque:80,categoria:'Mercearia',imagem:''},
+{codigo:'7891004',nome:'Leite 1L',preco:5.49,estoque:150,categoria:'Laticínios',imagem:''},
+{codigo:'7891006',nome:'Café 500g',preco:18.90,estoque:60,categoria:'Mercearia',imagem:''},
+{codigo:'7891010',nome:'Refrigerante 2L',preco:9.90,estoque:85,categoria:'Bebidas',imagem:''}],vendas:[]};
+let carrinho=[];
+const $=id=>document.getElementById(id);
+const dinheiro=v=>'R$ '+Number(v||0).toFixed(2).replace('.',',');
+function salvar(){localStorage.setItem('caixaMercado',JSON.stringify(db));render()}
+function mostrar(id){document.querySelectorAll('.tela').forEach(t=>t.classList.remove('ativa'));$(id).classList.add('ativa');render()}
+function focoCodigo(){setTimeout(()=>$('codigo').focus(),100)}
+function lerImagem(input,cb){const f=input.files[0];if(!f)return cb('');const r=new FileReader();r.onload=()=>cb(r.result);r.readAsDataURL(f)}
+function cadastrar(){db.empresa={nome:$('cadEmpresa').value||'Minha Empresa',info:'Empresa cadastrada no sistema.',cidade:$('cadCidade').value,pix:$('cadPix').value,imagem:db.empresa.imagem||''};localStorage.setItem('caixaLogin',$('cadEmail').value);salvar();mostrar('empresa');alert('Empresa cadastrada e salva. Agora edite a imagem e cadastre produtos.')}
+function entrar(){mostrar('caixa');focoCodigo()}
+function salvarEmpresa(){lerImagem($('empImagem'),img=>{db.empresa.nome=$('empNome').value;db.empresa.info=$('empInfo').value;db.empresa.cidade=$('empCidade').value;db.empresa.pix=$('empPix').value;if(img)db.empresa.imagem=img;salvar();alert('Empresa salva.')})}
+function salvarProduto(){lerImagem($('pImagem'),img=>{const p={codigo:$('pCodigo').value.trim(),nome:$('pNome').value.trim(),preco:Number($('pPreco').value),estoque:Number($('pEstoque').value),categoria:$('pCategoria').value,imagem:img};if(!p.codigo||!p.nome||!p.preco)return alert('Preencha código, nome e preço.');const i=db.produtos.findIndex(x=>x.codigo===p.codigo);if(i>=0)db.produtos[i]={...db.produtos[i],...p,imagem:img||db.produtos[i].imagem};else db.produtos.push(p);salvar();alert('Produto salvo na sala de produtos.')})}
+function adicionar(p){if(!p)return alert('Produto não cadastrado. Cadastre na Sala de Produtos.');const item=carrinho.find(x=>x.codigo===p.codigo);if(item)item.qtd++;else carrinho.push({...p,qtd:1});$('produtoAtual').innerHTML=`<h2>${p.nome}</h2>${p.imagem?`<img src="${p.imagem}" style="width:100%;height:220px;object-fit:cover;border-radius:14px">`:''}<div class="preco">${dinheiro(p.preco)}</div><p>Código ${p.codigo} • ${p.categoria||''}</p>`;atualizar();focoCodigo()}
+$('codigo').addEventListener('keydown',e=>{if(e.key==='Enter'){(()=>{let v=$('codigo').value.trim(),q=1;const m=v.match(/^(\d+)\*(.+)$/);if(m){q=+m[1];v=m[2]}const prod=db.produtos.find(p=>p.codigo===v);for(let i=0;i<q;i++)adicionar(prod)})();$('codigo').value=''}});
+$('buscaNome').addEventListener('keydown',e=>{if(e.key==='Enter'){const t=$('buscaNome').value.toLowerCase();adicionar(db.produtos.find(p=>p.nome.toLowerCase().includes(t)));$('buscaNome').value=''}});
+function recebidoValor(){const v=String($('recebido').value||'0').replace(',','.');if(!/^[0-9.+\-*/() ]+$/.test(v))return 0;try{return Function('return ('+v+')')()}catch(e){return 0}}
+function nota(n){$('recebido').value=(recebidoValor()+n).toFixed(2);atualizar()}
+function totalVenda(){return Math.max(0,carrinho.reduce((s,i)=>s+i.preco*i.qtd,0)-Number($('desconto').value||0))}
+function atualizar(){$('itens').innerHTML=carrinho.map(i=>`<div class="item"><span>${i.qtd}x ${i.nome}</span><b>${dinheiro(i.preco*i.qtd)}</b></div>`).join('')||'<p>Nenhum item ainda.</p>';const total=totalVenda();$('total').textContent=dinheiro(total);$('troco').textContent=dinheiro(Math.max(0,recebidoValor()-total));const pix=$('pagamento').value==='Pix';$('pixBox').style.display=pix?'block':'none';if(pix)gerarPix(total)}
+function crc16(str){let crc=0xFFFF;for(let i=0;i<str.length;i++){crc^=str.charCodeAt(i)<<8;for(let j=0;j<8;j++)crc=(crc&0x8000)?((crc<<1)^0x1021):(crc<<1);crc&=0xFFFF}return crc.toString(16).toUpperCase().padStart(4,'0')}
+function campo(id,v){return id+String(v.length).padStart(2,'0')+v}
+function payloadPix(valor){const chave=db.empresa.pix||'empresa@exemplo.com';const nome=(db.empresa.nome||'EMPRESA').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().slice(0,25);const cidade=(db.empresa.cidade||'BRASIL').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().slice(0,15);let p=campo('00','01')+campo('26',campo('00','br.gov.bcb.pix')+campo('01',chave))+campo('52','0000')+campo('53','986');if(valor>0)p+=campo('54',valor.toFixed(2));p+=campo('58','BR')+campo('59',nome)+campo('60',cidade)+campo('62',campo('05','***'))+'6304';return p+crc16(p)}
+function gerarPix(total){const payload=payloadPix(total);$('pixTexto').textContent=payload;$('pixQr').innerHTML='';if(window.QRCode)QRCode.toCanvas(payload,{width:280},(e,canvas)=>{if(!e)$('pixQr').appendChild(canvas)})}
+function cancelarVenda(){carrinho=[];$('produtoAtual').innerHTML='';atualizar();focoCodigo()}
+function finalizar(){if(!carrinho.length)return alert('Passe pelo menos um produto.');const venda={data:new Date().toLocaleString('pt-BR'),itens:carrinho,total:totalVenda(),pagamento:$('pagamento').value};carrinho.forEach(i=>{const p=db.produtos.find(x=>x.codigo===i.codigo);if(p)p.estoque-=i.qtd});db.vendas.unshift(venda);carrinho=[];salvar();alert('Venda finalizada e salva. Estoque baixado.');mostrar('relatorio')}
+function render(){$('nomeEmpresa').textContent=db.empresa.nome;$('infoEmpresa').textContent=db.empresa.info;if(db.empresa.imagem)$('logoEmpresa').src=db.empresa.imagem;$('empNome').value=db.empresa.nome;$('empInfo').value=db.empresa.info;$('empCidade').value=db.empresa.cidade||'';$('empPix').value=db.empresa.pix||'';
+$('listaProdutos').innerHTML=db.produtos.map(p=>`<div class="produto">${p.imagem?`<img src="${p.imagem}">`:'<img alt="Sem imagem">'}<h3>${p.nome}</h3><div class="preco">${dinheiro(p.preco)}</div><p>Código ${p.codigo}<br>Estoque ${p.estoque}<br>${p.categoria||''}</p><button class="verde" onclick="adicionar(db.produtos.find(x=>x.codigo==='${p.codigo}'));mostrar('caixa')">Passar no caixa</button></div>`).join('');
+$('vendas').innerHTML=db.vendas.map(v=>`<div class="item"><span>${v.data} • ${v.pagamento} • ${v.itens.reduce((s,i)=>s+i.qtd,0)} itens</span><b>${dinheiro(v.total)}</b></div>`).join('')||'<p>Nenhuma venda salva ainda.</p>';atualizar()}
+render();
+</script>
+</body>
+</html>
